@@ -21,14 +21,13 @@ enum GameStatus { ready, running, stopped, finished }
 
 class BingoGame extends ChangeNotifier {
   static const Duration callTimeout = Duration(seconds: 15);
+  static const int maxRecordedGames = 5;
 
   BingoGame({
-    required Caller caller,
-    Random? random,
+    required this._caller,
+    this._random,
     int seconds = 0,
-  })  : _caller = caller,
-        _random = random,
-        _seconds = seconds {
+  })  : _seconds = seconds {
     RangeError.checkValueInInterval(seconds, 0, 60, 'seconds');
     _deck.shuffle(_random);
   }
@@ -38,9 +37,11 @@ class BingoGame extends ChangeNotifier {
   final List<int> _deck = List<int>.generate(75, (int i) => i + 1);
   final List<int> _called = <int>[];
   final Set<int> _calledSet = <int>{};
+  final List<Set<int>> _history = <Set<int>>[];
 
   int _seconds;
   GameStatus _status = GameStatus.ready;
+  bool _currentGameRecorded = false;
   int _runToken = 0;
   Timer? _drawTimer;
   Timer? _callGuardTimer;
@@ -50,8 +51,34 @@ class BingoGame extends ChangeNotifier {
   GameStatus get status => _status;
   int? get current => _called.isEmpty ? null : _called.last;
   List<int> get called => List<int>.unmodifiable(_called);
+  int get recordedGames => _history.length;
 
   bool isCalled(int number) => _calledSet.contains(number);
+
+  List<({int number, int count})> mostCalled({int limit = 5}) {
+    if (limit <= 0 || _history.isEmpty) {
+      return const <({int number, int count})>[];
+    }
+    final Map<int, int> counts = <int, int>{};
+    for (final Set<int> game in _history) {
+      for (final int number in game) {
+        counts[number] = (counts[number] ?? 0) + 1;
+      }
+    }
+    final List<({int number, int count})> entries = counts.entries
+        .map((MapEntry<int, int> e) => (number: e.key, count: e.value))
+        .toList()
+      ..sort((({int number, int count}) a, ({int number, int count}) b) {
+        final int byCount = b.count.compareTo(a.count);
+        return byCount != 0 ? byCount : a.number.compareTo(b.number);
+      });
+    if (entries.length > limit) {
+      return List<({int number, int count})>.unmodifiable(
+        entries.sublist(0, limit),
+      );
+    }
+    return List<({int number, int count})>.unmodifiable(entries);
+  }
 
   List<int> get previous {
     if (_called.length <= 1) return const <int>[];
@@ -77,8 +104,7 @@ class BingoGame extends ChangeNotifier {
       return false;
     }
     if (_called.length >= _deck.length) {
-      _status = GameStatus.finished;
-      _notify();
+      _finishGame();
       return false;
     }
     _status = GameStatus.running;
@@ -104,8 +130,10 @@ class BingoGame extends ChangeNotifier {
     }
     _runToken++;
     _cancelTimers();
+    _recordCurrentGame();
     _called.clear();
     _calledSet.clear();
+    _currentGameRecorded = false;
     _deck.shuffle(_random);
     _status = GameStatus.ready;
     _silenceCaller();
@@ -129,8 +157,7 @@ class BingoGame extends ChangeNotifier {
       return;
     }
     if (_called.length >= _deck.length) {
-      _status = GameStatus.finished;
-      _notify();
+      _finishGame();
       return;
     }
 
@@ -155,8 +182,7 @@ class BingoGame extends ChangeNotifier {
         return;
       }
       if (isLast) {
-        _status = GameStatus.finished;
-        _notify();
+        _finishGame();
       } else {
         _drawNext(token);
       }
@@ -230,6 +256,23 @@ class BingoGame extends ChangeNotifier {
     _drawTimer = null;
     _callGuardTimer?.cancel();
     _callGuardTimer = null;
+  }
+
+  void _finishGame() {
+    _status = GameStatus.finished;
+    _recordCurrentGame();
+    _notify();
+  }
+
+  void _recordCurrentGame() {
+    if (_currentGameRecorded || _calledSet.isEmpty) {
+      return;
+    }
+    _currentGameRecorded = true;
+    _history.add(Set<int>.of(_calledSet));
+    if (_history.length > maxRecordedGames) {
+      _history.removeAt(0);
+    }
   }
 
   void _notify() {
