@@ -1,3 +1,3 @@
 # bingo_caller
 
-A new Flutter project.
+Bingo number caller for Android and iOS, with an Indonesian and English voice.

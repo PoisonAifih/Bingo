@@ -1,5 +1,5 @@
 name: bingo_caller
-description: "A new Flutter project."
+description: "Bingo number caller with an Indonesian and English voice."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -22,3 +22,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/audio/id/
+  fonts:
+    - family: ExcelsiorComics
+      fonts:
+        - asset: assets/fonts/excelsiorcomics.ttf
+    - family: BaksoSapi
+      fonts:
+        - asset: assets/fonts/BaksoSapi.otf
