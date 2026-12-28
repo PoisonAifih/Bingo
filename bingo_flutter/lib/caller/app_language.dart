@@ -137,13 +137,14 @@ const List<String> _hokkianDigits = <String>[
   'it', 'ji', 'sa', 'si', 'go', 'lak', 'cit', 'pek', 'kau', //
 ];
 
-/// Spells 1 to 99 in full, for example 44 as "si cap si" and 11 as "cap it".
+/// Spells 1 to 99 in full, for example 44 as "si chap si" and 11 as "chap it".
+/// Ten is "chap" because the Indonesian voice reads "cap" as "kep".
 String spellHokkian(int number) {
   final int tens = number ~/ 10;
   final int ones = number % 10;
   return <String>[
     if (tens > 1) _hokkianDigits[tens - 1],
-    if (tens > 0) 'cap',
+    if (tens > 0) 'chap',
     if (ones > 0) _hokkianDigits[ones - 1],
   ].join(' ');
 }

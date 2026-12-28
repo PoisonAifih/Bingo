@@ -131,14 +131,14 @@ void main() {
           1: 'it',
           7: 'cit',
           8: 'pek',
-          10: 'cap',
-          11: 'cap it',
-          18: 'cap pek',
-          20: 'ji cap',
-          21: 'ji cap it',
-          44: 'si cap si',
-          70: 'cit cap',
-          75: 'cit cap go',
+          10: 'chap',
+          11: 'chap it',
+          18: 'chap pek',
+          20: 'ji chap',
+          21: 'ji chap it',
+          44: 'si chap si',
+          70: 'cit chap',
+          75: 'cit chap go',
         },
       );
       expect(
@@ -159,7 +159,7 @@ void main() {
       await caller.call(44);
 
       expect(speech.speakCalls, <({String text, String tag})>[
-        (text: 'N, si cap si', tag: 'id-ID'),
+        (text: 'N, si chap si', tag: 'id-ID'),
       ]);
       expect(player.playedPaths, isEmpty);
 
