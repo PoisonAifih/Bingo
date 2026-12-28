@@ -115,6 +115,19 @@ void main() {
     expect(updater.offer, isNull);
   });
 
+  test('coming back without installing offers it again, until later',
+      () async {
+    await updater.check();
+    await updater.accept();
+    await updater.check();
+    expect(updater.offer!.stage, UpdateStage.ready);
+    expect(source.checks, 1);
+
+    updater.dismiss();
+    await updater.check();
+    expect(updater.offer, isNull);
+  });
+
   test('on mobile data it asks before downloading', () async {
     device.metered = true;
     await updater.check();

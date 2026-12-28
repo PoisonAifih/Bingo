@@ -181,13 +181,22 @@ class AppUpdater extends ChangeNotifier {
   File? _file;
   DateTime? _lastCheck;
   String? _dismissedVersion;
+  bool _installing = false;
   bool _busy = false;
   bool _disposed = false;
 
   /// What to ask the user, or null when there is nothing to ask.
   UpdateOffer? get offer => _offer;
 
+  /// Called when the app opens and each time the user returns to it.
   Future<void> check() async {
+    if (_installing && !_busy) {
+      // A finished install closes the app, so being back here means it was
+      // cancelled, or Android first sent the user to its settings.
+      _installing = false;
+      _setOffer(UpdateStage.ready);
+      return;
+    }
     final DateTime now = _now();
     final DateTime? last = _lastCheck;
     if (_busy ||
@@ -234,10 +243,8 @@ class AppUpdater extends ChangeNotifier {
     _setOffer(null);
     try {
       if (await _isIntact(_file!, _release!)) {
-        // Not asked again until the app restarts, even if Android's own
-        // question is answered with no.
-        _dismissedVersion = _release!.version;
         await _device.install(_file!.path);
+        _installing = true;
       } else {
         await _download();
         _setOffer(UpdateStage.ready);
