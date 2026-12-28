@@ -71,6 +71,15 @@ class _FakeClipPlayer implements ClipPlayer {
   }
 }
 
+/// Prefers the phone's voice and falls back to recordings.
+final AppLanguage _voiceFirst = AppLanguage(
+  code: 'test',
+  name: 'Test',
+  voiceTag: 'id-ID',
+  recordingsFolder: 'audio/id',
+  text: indonesian.text,
+);
+
 void main() {
   group('appLanguages', () {
     test('each language entry has complete non-empty fields', () {
@@ -112,6 +121,25 @@ void main() {
   });
 
   group('LanguageCaller', () {
+    test('Indonesian always plays the recordings, never the phone voice',
+        () async {
+      final _FakeSpeechEngine speech = _FakeSpeechEngine();
+      final _FakeClipPlayer player = _FakeClipPlayer();
+      final LanguageCaller caller = LanguageCaller(
+        speech: speech,
+        player: player,
+        language: indonesian,
+      );
+
+      await caller.call(44);
+
+      expect(player.playedPaths, <String>['audio/id/N44.mp3']);
+      expect(speech.canSpeakCalls, isEmpty);
+      expect(speech.speakCalls, isEmpty);
+
+      caller.dispose();
+    });
+
     test('uses speech when available and cancels canSpeak timer', () {
       fakeAsync((FakeAsync async) {
         final _FakeSpeechEngine speech = _FakeSpeechEngine();
@@ -119,7 +147,7 @@ void main() {
         final LanguageCaller caller = LanguageCaller(
           speech: speech,
           player: player,
-          language: indonesian,
+          language: _voiceFirst,
         );
 
         unawaited(caller.call(7));
@@ -146,7 +174,7 @@ void main() {
       final LanguageCaller caller = LanguageCaller(
         speech: speech,
         player: player,
-        language: indonesian,
+        language: _voiceFirst,
       );
 
       await caller.call(1);
@@ -175,7 +203,7 @@ void main() {
         final LanguageCaller caller = LanguageCaller(
           speech: speech,
           player: player,
-          language: indonesian,
+          language: _voiceFirst,
         );
 
         bool done = false;
@@ -203,7 +231,7 @@ void main() {
       final LanguageCaller caller = LanguageCaller(
         speech: speech,
         player: player,
-        language: indonesian,
+        language: _voiceFirst,
       );
 
       await caller.call(31);
@@ -261,7 +289,7 @@ void main() {
       await caller.call(12);
       expect(caller.voiceMissing.value, isTrue);
 
-      caller.language = indonesian;
+      caller.language = _voiceFirst;
       expect(caller.voiceMissing.value, isFalse);
 
       caller.dispose();
@@ -305,7 +333,7 @@ void main() {
       final LanguageCaller caller = LanguageCaller(
         speech: speech,
         player: player,
-        language: indonesian,
+        language: _voiceFirst,
       );
 
       final Future<void> callFuture = caller.call(20);
@@ -337,7 +365,7 @@ void main() {
       final LanguageCaller caller = LanguageCaller(
         speech: speech,
         player: player,
-        language: indonesian,
+        language: _voiceFirst,
       );
 
       final Future<void> stopFuture = caller.stop();
@@ -361,7 +389,7 @@ void main() {
       final LanguageCaller caller = LanguageCaller(
         speech: speech,
         player: player,
-        language: indonesian,
+        language: _voiceFirst,
       );
 
       await caller.call(1);

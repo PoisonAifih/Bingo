@@ -60,10 +60,11 @@ class AppLanguage {
   final AppText text;
 }
 
+// No voiceTag on purpose: the recordings call 44 as "empat empat", while a
+// phone's voice would say "empat puluh empat".
 const AppLanguage indonesian = AppLanguage(
   code: 'id',
   name: 'Bahasa Indonesia',
-  voiceTag: 'id-ID',
   recordingsFolder: 'audio/id',
   text: AppText(
     start: 'Mulai',
