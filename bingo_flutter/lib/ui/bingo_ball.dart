@@ -28,8 +28,8 @@ class BingoBall extends StatelessWidget {
     final double imageWidth = diameter * (900 / 700);
     final double imageHeight = diameter * (779 / 700);
     final double discSize = diameter * (360 / 700);
-    final double letterSize = diameter * 0.15;
-    final double numberSize = diameter * 0.36;
+    final double letterSize = diameter * (isBig ? 0.24 : 0.34);
+    final double numberSize = diameter * 0.62;
 
     final Widget ball = SizedBox(
       width: imageWidth,
@@ -57,7 +57,7 @@ class BingoBall extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: isBig ? kBigBallLetterFont : kBodyFont,
                       fontSize: letterSize,
-                      height: 1.0,
+                      height: 0.6,
                       color: kInkColor,
                     ),
                   ),
@@ -67,7 +67,7 @@ class BingoBall extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: kBodyFont,
                       fontSize: numberSize,
-                      height: 1.0,
+                      height: 0.6,
                       color: kInkColor,
                     ),
                   ),

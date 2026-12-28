@@ -7,7 +7,7 @@ import 'package:bingo_caller/update/app_updater.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Button text size as a share of the button's height.
-const double kButtonTextScale = 0.78;
+const double kButtonTextScale = 0.95;
 
 class BoxButton extends StatelessWidget {
   const BoxButton({
@@ -284,6 +284,31 @@ Future<void> showHistoryDialog({
   );
 }
 
+/// The language the user picked, or null when they closed it.
+Future<AppLanguage?> showLanguageDialog({
+  required BuildContext context,
+  required AppLanguage current,
+}) {
+  return showDialog<AppLanguage>(
+    context: context,
+    barrierDismissible: true,
+    builder: (BuildContext context) => _PaperDialog(
+      key: const ValueKey<String>('language-dialog'),
+      message: current.text.language,
+      stacked: true,
+      buttons: <Widget>[
+        for (final AppLanguage lang in appLanguages)
+          BoxButton(
+            key: ValueKey<String>('language-${lang.code}'),
+            label: lang.name,
+            height: 64,
+            onPressed: () => Navigator.of(context).pop(lang),
+          ),
+      ],
+    ),
+  );
+}
+
 /// True when the user wants to go on with the update.
 Future<bool> showUpdateDialog({
   required BuildContext context,
@@ -329,11 +354,15 @@ class _PaperDialog extends StatelessWidget {
     super.key,
     required this.message,
     this.messageKey,
+    this.stacked = false,
     required this.buttons,
   });
 
   final String message;
   final Key? messageKey;
+
+  /// One full-width button per line instead of side by side.
+  final bool stacked;
   final List<Widget> buttons;
 
   @override
@@ -368,10 +397,10 @@ class _PaperDialog extends StatelessWidget {
                           textAlign: TextAlign.center,
                           // Already large; keep the list on small screens.
                           textScaler: MediaQuery.textScalerOf(context)
-                              .clamp(maxScaleFactor: 1.2),
+                              .clamp(maxScaleFactor: 1.05),
                           style: const TextStyle(
                             fontFamily: kBodyFont,
-                            fontSize: 44,
+                            fontSize: 50,
                             height: 1.0,
                             color: kInkColor,
                           ),
@@ -379,14 +408,17 @@ class _PaperDialog extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: 12,
-                      children: <Widget>[
-                        for (final Widget button in buttons)
-                          Flexible(child: SizedBox(width: 120, child: button)),
-                      ],
-                    ),
+                    if (stacked)
+                      Column(spacing: 10, children: buttons)
+                    else
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 12,
+                        children: <Widget>[
+                          for (final Widget button in buttons)
+                            Flexible(child: SizedBox(width: 120, child: button)),
+                        ],
+                      ),
                   ],
                 ),
               ),

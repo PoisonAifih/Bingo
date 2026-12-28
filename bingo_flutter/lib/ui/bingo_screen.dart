@@ -110,13 +110,20 @@ class _BingoScreenState extends State<BingoScreen> with WidgetsBindingObserver {
     unawaited(_offerUpdate());
   }
 
-  void _onLanguageSelected(AppLanguage next) {
-    if (next.code == _language.code) {
+  Future<void> _onLanguagePressed() async {
+    final AppLanguage? next = await showLanguageDialog(
+      context: context,
+      current: _language,
+    );
+    if (!mounted) {
       return;
     }
-    setState(() => _language = next);
-    widget.caller.language = next;
-    unawaited(widget.settings.setLanguageCode(next.code));
+    if (next != null && next.code != _language.code) {
+      setState(() => _language = next);
+      widget.caller.language = next;
+      unawaited(widget.settings.setLanguageCode(next.code));
+    }
+    unawaited(_offerUpdate());
   }
 
   Future<void> _onHistoryPressed() async {
@@ -278,10 +285,12 @@ class _BingoScreenState extends State<BingoScreen> with WidgetsBindingObserver {
                                     ),
                                     const SizedBox(width: 6),
                                     Expanded(
-                                      child: _LanguageSwitch(
-                                        current: _language,
+                                      child: BoxButton(
+                                        key: const ValueKey<String>(
+                                            'btn-language'),
+                                        label: _language.name,
                                         height: buttonsHeight,
-                                        onSelected: _onLanguageSelected,
+                                        onPressed: _onLanguagePressed,
                                       ),
                                     ),
                                   ],
@@ -298,70 +307,6 @@ class _BingoScreenState extends State<BingoScreen> with WidgetsBindingObserver {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _LanguageSwitch extends StatelessWidget {
-  const _LanguageSwitch({
-    required this.current,
-    required this.height,
-    required this.onSelected,
-  });
-
-  final AppLanguage current;
-  final double height;
-  final ValueChanged<AppLanguage> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<AppLanguage>(
-      key: const ValueKey<String>('btn-language'),
-      tooltip: current.text.language,
-      onSelected: onSelected,
-      itemBuilder: (BuildContext context) {
-        return appLanguages
-            .map(
-              (AppLanguage lang) => PopupMenuItem<AppLanguage>(
-                value: lang,
-                child: Text(
-                  lang.name,
-                  style: const TextStyle(
-                    fontFamily: kBodyFont,
-                    color: kInkColor,
-                  ),
-                ),
-              ),
-            )
-            .toList();
-      },
-      child: Semantics(
-        button: true,
-        label: current.text.language,
-        excludeSemantics: true,
-        // Looks like a BoxButton; the menu handles the tap.
-        child: Container(
-          height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: Colors.black, width: 3),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              current.name,
-              style: TextStyle(
-                fontFamily: kBodyFont,
-                fontSize: height * kButtonTextScale,
-                height: 1.0,
-                color: kInkColor,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
