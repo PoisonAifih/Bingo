@@ -9,6 +9,7 @@ import 'package:bingo_caller/settings/settings.dart';
 import 'package:bingo_caller/ui/bingo_board.dart';
 import 'package:bingo_caller/ui/bingo_dialogs.dart';
 import 'package:bingo_caller/ui/bingo_screen.dart';
+import 'package:bingo_caller/update/app_updater.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,11 +63,40 @@ Future<({BingoGame game, LanguageCaller caller, Settings settings})>
   return (game: game, caller: caller, settings: settings);
 }
 
+class _FakeUpdater extends ChangeNotifier implements AppUpdater {
+  @override
+  UpdateOffer? offer;
+  int checks = 0;
+  int accepts = 0;
+  int dismissals = 0;
+
+  void offerStage(UpdateStage stage) {
+    offer = UpdateOffer('0.3.0', 48, stage);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> check() async => checks++;
+
+  @override
+  Future<void> accept() async {
+    accepts++;
+    offer = null;
+  }
+
+  @override
+  void dismiss() {
+    dismissals++;
+    offer = null;
+  }
+}
+
 Widget _wrapScreen({
   required BingoGame game,
   required LanguageCaller caller,
   required Settings settings,
   double textScale = 1.0,
+  AppUpdater? updater,
 }) {
   return MaterialApp(
     builder: (BuildContext context, Widget? child) {
@@ -81,6 +111,7 @@ Widget _wrapScreen({
       game: game,
       caller: caller,
       settings: settings,
+      updater: updater,
     ),
   );
 }
@@ -185,7 +216,10 @@ void main() {
           ),
         );
         final Text infoText = tester.widget<Text>(
-          find.byKey(const ValueKey<String>('most-called-text')),
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('btn-history')),
+            matching: find.byType(Text),
+          ),
         );
         return (
           buttonFont: startText.style!.fontSize!,
@@ -238,6 +272,12 @@ void main() {
           ),
         );
         await tester.pump();
+        expect(
+          find.byKey(const ValueKey<String>('most-called-text')),
+          findsNothing,
+        );
+        await tester.tap(find.byKey(const ValueKey<String>('btn-history')));
+        await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
         final Text mostCalledText = tester.widget<Text>(
@@ -303,6 +343,79 @@ void main() {
   });
 
   group('BingoScreen behaviour', () {
+    testWidgets('history without games says so, and OK closes it',
+        (WidgetTester tester) async {
+      final ({BingoGame game, LanguageCaller caller, Settings settings}) h =
+          await _createHarness();
+      addTearDown(() {
+        h.game.dispose();
+        h.caller.dispose();
+      });
+      await tester.pumpWidget(
+        _wrapScreen(game: h.game, caller: h.caller, settings: h.settings),
+      );
+
+      await tester.tap(find.byKey(const ValueKey<String>('btn-history')));
+      await tester.pumpAndSettle();
+      expect(find.text(indonesian.text.mostCalledEmpty), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey<String>('history-ok')));
+      await tester.pumpAndSettle();
+      expect(find.text(indonesian.text.mostCalledEmpty), findsNothing);
+    });
+
+    testWidgets('an update waits for the game and other dialogs',
+        (WidgetTester tester) async {
+      final ({BingoGame game, LanguageCaller caller, Settings settings}) h =
+          await _createHarness(seconds: 1);
+      final _FakeUpdater updater = _FakeUpdater();
+      addTearDown(() {
+        h.game.dispose();
+        h.caller.dispose();
+        updater.dispose();
+      });
+      final Finder dialog = find.byKey(const ValueKey<String>('update-dialog'));
+      await tester.pumpWidget(
+        _wrapScreen(
+          game: h.game,
+          caller: h.caller,
+          settings: h.settings,
+          updater: updater,
+        ),
+      );
+      expect(updater.checks, 1);
+
+      h.game.start();
+      updater.offerStage(UpdateStage.ready);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(dialog, findsNothing);
+      h.game.stop();
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+
+      h.game.reset();
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('update-later')));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(updater.dismissals, 1);
+
+      await tester.tap(find.byKey(const ValueKey<String>('btn-history')));
+      await tester.pumpAndSettle();
+      updater.offerStage(UpdateStage.askDownload);
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      await tester.tap(find.byKey(const ValueKey<String>('history-ok')));
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+      expect(find.textContaining('48 MB'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('update-accept')));
+      await tester.pumpAndSettle();
+      expect(updater.accepts, 1);
+      expect(dialog, findsNothing);
+    });
+
     testWidgets('start with 0 seconds shows set-timer message',
         (WidgetTester tester) async {
       final ({BingoGame game, LanguageCaller caller, Settings settings}) h =
@@ -384,7 +497,7 @@ void main() {
       );
 
       expect(find.text(indonesian.text.start), findsOneWidget);
-      expect(find.text('ID'), findsOneWidget);
+      expect(find.text('Bahasa Indonesia'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('btn-language')));
       await tester.pumpAndSettle();
@@ -392,7 +505,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(english.text.start), findsOneWidget);
-      expect(find.text('EN'), findsOneWidget);
+      expect(find.text('English'), findsOneWidget);
       expect(h.caller.language, english);
       expect(h.settings.languageCode, english.code);
     });

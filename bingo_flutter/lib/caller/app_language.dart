@@ -9,9 +9,17 @@ class AppText {
     required this.ok,
     required this.gameOver,
     required this.voiceMissing,
+    required this.history,
     required this.mostCalled,
     required this.mostCalledEmpty,
     required this.language,
+    required this.updateReady,
+    required this.updateAvailable,
+    required this.updateFailed,
+    required this.install,
+    required this.download,
+    required this.retry,
+    required this.later,
   });
 
   final String start;
@@ -23,9 +31,17 @@ class AppText {
   final String ok;
   final String gameOver;
   final String voiceMissing;
+  final String history;
   final String mostCalled;
   final String mostCalledEmpty;
   final String language;
+  final String updateReady;
+  final String updateAvailable;
+  final String updateFailed;
+  final String install;
+  final String download;
+  final String retry;
+  final String later;
 }
 
 class AppLanguage {
@@ -59,9 +75,17 @@ const AppLanguage indonesian = AppLanguage(
     ok: 'Ok',
     gameOver: 'Permainan selesai',
     voiceMissing: 'Suara tidak tersedia',
+    history: 'Riwayat',
     mostCalled: 'Paling sering keluar',
     mostCalledEmpty: 'Belum ada riwayat',
     language: 'Bahasa',
+    updateReady: 'Versi baru sudah siap',
+    updateAvailable: 'Ada versi baru',
+    updateFailed: 'Pembaruan gagal',
+    install: 'Pasang',
+    download: 'Unduh',
+    retry: 'Coba lagi',
+    later: 'Nanti',
   ),
 );
 
@@ -79,9 +103,17 @@ const AppLanguage english = AppLanguage(
     ok: 'OK',
     gameOver: 'Game over',
     voiceMissing: 'Voice unavailable',
+    history: 'History',
     mostCalled: 'Most called',
     mostCalledEmpty: 'No games yet',
     language: 'Language',
+    updateReady: 'New version is ready',
+    updateAvailable: 'New version available',
+    updateFailed: 'Update failed',
+    install: 'Install',
+    download: 'Download',
+    retry: 'Try again',
+    later: 'Later',
   ),
 );
 

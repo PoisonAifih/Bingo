@@ -7,6 +7,8 @@ import 'package:bingo_caller/game/bingo_game.dart';
 import 'package:bingo_caller/settings/settings.dart';
 import 'package:bingo_caller/ui/bingo_ball.dart';
 import 'package:bingo_caller/ui/bingo_screen.dart';
+import 'package:bingo_caller/update/app_updater.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -25,11 +27,22 @@ Future<void> main() async {
     seconds: settings.seconds,
   );
 
+  // iPhones only allow updates through Apple, and a debug build is signed with
+  // another key, so only the real Android app updates itself.
+  final AppUpdater? updater =
+      kReleaseMode && defaultTargetPlatform == TargetPlatform.android
+          ? AppUpdater(
+              device: AndroidUpdateDevice(),
+              source: HttpReleaseSource(),
+            )
+          : null;
+
   runApp(
     BingoApp(
       game: game,
       caller: caller,
       settings: settings,
+      updater: updater,
       onAwakeChanged: (bool awake) {
         try {
           unawaited(
@@ -42,6 +55,7 @@ Future<void> main() async {
       onDispose: () {
         game.dispose();
         caller.dispose();
+        updater?.dispose();
         unawaited(player.dispose());
       },
     ),
@@ -54,6 +68,7 @@ class BingoApp extends StatefulWidget {
     required this.game,
     required this.caller,
     required this.settings,
+    this.updater,
     this.onAwakeChanged,
     this.onDispose,
   });
@@ -61,6 +76,7 @@ class BingoApp extends StatefulWidget {
   final BingoGame game;
   final LanguageCaller caller;
   final Settings settings;
+  final AppUpdater? updater;
   final void Function(bool awake)? onAwakeChanged;
   final VoidCallback? onDispose;
 
@@ -108,6 +124,7 @@ class _BingoAppState extends State<BingoApp> {
         game: widget.game,
         caller: widget.caller,
         settings: widget.settings,
+        updater: widget.updater,
       ),
     );
   }
