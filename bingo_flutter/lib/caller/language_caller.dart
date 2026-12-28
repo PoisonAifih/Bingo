@@ -62,7 +62,8 @@ class LanguageCaller implements Caller {
 
       if (available) {
         try {
-          await _speech.speak('$letter, $number', voiceTag);
+          final String spoken = lang.spell?.call(number) ?? '$number';
+          await _speech.speak('$letter, $spoken', voiceTag);
           if (!_isActive(token)) return;
           _setVoiceMissing(false);
           return;

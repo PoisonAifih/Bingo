@@ -121,6 +121,51 @@ void main() {
   });
 
   group('LanguageCaller', () {
+    test('Hokkian numbers are spelled out in full', () {
+      expect(
+        <int, String>{
+          for (final int n in <int>[1, 7, 8, 10, 11, 18, 20, 21, 44, 70, 75])
+            n: spellHokkian(n),
+        },
+        <int, String>{
+          1: 'it',
+          7: 'cit',
+          8: 'pek',
+          10: 'cap',
+          11: 'cap it',
+          18: 'cap pek',
+          20: 'ji cap',
+          21: 'ji cap it',
+          44: 'si cap si',
+          70: 'cit cap',
+          75: 'cit cap go',
+        },
+      );
+      expect(
+        <String>{for (int n = 1; n <= 75; n++) spellHokkian(n)},
+        hasLength(75),
+      );
+    });
+
+    test('Hokkian is read by the Indonesian phone voice', () async {
+      final _FakeSpeechEngine speech = _FakeSpeechEngine();
+      final _FakeClipPlayer player = _FakeClipPlayer();
+      final LanguageCaller caller = LanguageCaller(
+        speech: speech,
+        player: player,
+        language: languageFor('nan'),
+      );
+
+      await caller.call(44);
+
+      expect(speech.speakCalls, <({String text, String tag})>[
+        (text: 'N, si cap si', tag: 'id-ID'),
+      ]);
+      expect(player.playedPaths, isEmpty);
+
+      caller.dispose();
+    });
+
     test('Indonesian always plays the recordings, never the phone voice',
         () async {
       final _FakeSpeechEngine speech = _FakeSpeechEngine();
